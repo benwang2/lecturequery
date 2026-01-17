@@ -6,8 +6,7 @@ from starlette.routing import Route
 from starlette.schemas import SchemaGenerator
 
 from src.database import init_db
-from src.middleware import AuthMiddleware
-from src.routes import auth, lectures, transcripts
+from src.routes import lectures, transcripts
 
 
 def create_app() -> Starlette:
@@ -69,8 +68,8 @@ def create_app() -> Starlette:
             """
         )
 
-    # Combine all routes
-    routes = auth.routes + lectures.routes + transcripts.routes
+    # Combine all routes (no auth routes needed)
+    routes = lectures.routes + transcripts.routes
 
     # Add documentation routes
     routes.append(
@@ -79,9 +78,6 @@ def create_app() -> Starlette:
     routes.append(Route("/docs", endpoint=swagger_ui, include_in_schema=False))
 
     app = Starlette(routes=routes)
-
-    # Add middleware
-    app.add_middleware(AuthMiddleware)
 
     # Add startup event
     @app.on_event("startup")

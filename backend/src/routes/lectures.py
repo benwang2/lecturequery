@@ -6,7 +6,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from src.database import get_session
-from src.models import Lecture, User
+from src.models import Lecture
 from src.schemas import LectureCreateSchema
 
 
@@ -15,8 +15,6 @@ async def create_lecture(request) -> JSONResponse:
     tags:
       - Lectures
     summary: Create a new lecture
-    security:
-      - bearerAuth: []
     requestBody:
       required: true
       content:
@@ -45,36 +43,20 @@ async def create_lecture(request) -> JSONResponse:
                   type: string
                 description:
                   type: string
-      401:
-        description: Unauthorized
-      403:
-        description: Admin access required
+                created_at:
+                  type: string
+                  format: date-time
     """
-    # Extract user from request context (set by auth middleware)
-    user_id = request.scope.get("user_id")
-    if not user_id:
-        return JSONResponse({"error": "Unauthorized"}, status_code=401)
-
     session_gen = get_session()
     session: AsyncSession = await session_gen.__anext__()
 
     try:
-        # Verify user is admin
-        result = await session.execute(select(User).where(User.id == user_id))
-        user = result.scalar_one_or_none()
-        if not user or user.role != "admin":
-            return JSONResponse(
-                {"error": "Admin access required"},
-                status_code=403,
-            )
-
         body = await request.json()
         lecture_data = LectureCreateSchema(**body)
 
         lecture = Lecture(
             title=lecture_data.title,
             description=lecture_data.description,
-            created_by=user_id,
         )
         session.add(lecture)
         await session.commit()
@@ -83,7 +65,6 @@ async def create_lecture(request) -> JSONResponse:
         return JSONResponse(
             {
                 "created_at": lecture.created_at.isoformat(),
-                "created_by": lecture.created_by,
                 "description": lecture.description,
                 "id": lecture.id,
                 "title": lecture.title,
@@ -99,8 +80,6 @@ async def get_lectures(request) -> JSONResponse:
     tags:
       - Lectures
     summary: Retrieve all lectures
-    security:
-      - bearerAuth: []
     responses:
       200:
         description: List of all lectures
@@ -117,13 +96,9 @@ async def get_lectures(request) -> JSONResponse:
                     type: string
                   description:
                     type: string
-                  created_by:
-                    type: integer
                   created_at:
                     type: string
                     format: date-time
-      401:
-        description: Unauthorized
     """
     session_gen = get_session()
     session: AsyncSession = await session_gen.__anext__()
@@ -136,7 +111,6 @@ async def get_lectures(request) -> JSONResponse:
             [
                 {
                     "created_at": lecture.created_at.isoformat(),
-                    "created_by": lecture.created_by,
                     "description": lecture.description,
                     "id": lecture.id,
                     "title": lecture.title,

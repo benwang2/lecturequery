@@ -1,43 +1,6 @@
-"""Schemas for user and authentication."""
+"""Schemas for request/response validation."""
 
-from pydantic import BaseModel, EmailStr
-
-from src.models import UserRole
-
-
-class UserCreateSchema(BaseModel):
-    """Schema for user registration."""
-
-    email: EmailStr
-    password: str
-    username: str
-
-
-class UserLoginSchema(BaseModel):
-    """Schema for user login."""
-
-    password: str
-    username: str
-
-
-class UserResponseSchema(BaseModel):
-    """Schema for user API response."""
-
-    created_at: str
-    email: str
-    id: int
-    role: UserRole
-    username: str
-
-    class Config:
-        from_attributes = True
-
-
-class TokenSchema(BaseModel):
-    """Schema for authentication token response."""
-
-    access_token: str
-    token_type: str = "bearer"
+from pydantic import BaseModel
 
 
 class TranscriptSegmentSchema(BaseModel):
@@ -63,7 +26,6 @@ class TranscriptResponseSchema(BaseModel):
     id: int
     lecture_id: int
     segments: list[dict]
-    uploaded_by: int
 
     class Config:
         from_attributes = True
@@ -80,7 +42,6 @@ class LectureResponseSchema(BaseModel):
     """Schema for lecture API response."""
 
     created_at: str
-    created_by: int
     description: str
     id: int
     title: str

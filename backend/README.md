@@ -1,6 +1,10 @@
 # lecturequery Backend
 
-Python 3.13+ async backend for processing and storing lecture transcriptions.
+Python 3.13+ async backend for processing and storing lecture transcriptions. **Single-user, self-hosted application with no authentication.**
+
+## Architecture
+
+This is a self-hosted, single-user backend with no user management or authentication layers. All endpoints are publicly accessible within your private network/machine.
 
 ## Tech Stack
 
@@ -43,6 +47,25 @@ backend/
 
 ## API Endpoints
 
+All endpoints are public. No authentication or authorization required.
+
+### List Lectures
+```bash
+GET /lectures
+
+# Response (200)
+{
+  "lectures": [
+    {
+      "id": 1,
+      "title": "Python Fundamentals",
+      "description": "Introduction to Python programming",
+      "created_at": "2026-01-16T12:00:00"
+    }
+  ]
+}
+```
+
 ### Create Lecture
 ```bash
 POST /lectures
@@ -59,6 +82,24 @@ Content-Type: application/json
   "title": "Python Fundamentals",
   "description": "Introduction to Python programming",
   "created_at": "2026-01-16T12:00:00"
+}
+```
+
+### List Transcripts for Lecture
+```bash
+GET /lectures/1/transcripts
+
+# Response (200)
+{
+  "transcripts": [
+    {
+      "id": 1,
+      "lecture_id": 1,
+      "full_text": "Welcome to the lecture...",
+      "segments": [...],
+      "created_at": "2026-01-16T12:01:00"
+    }
+  ]
 }
 ```
 
@@ -99,8 +140,15 @@ Content-Type: application/json
       "end": 12.5,
       "text": "Today we'll cover..."
     }
-  ]
+  ],
+  "created_at": "2026-01-16T12:01:00"
 }
+```
+
+## API Documentation
+
+- **Swagger UI**: http://localhost:8000/docs
+- **OpenAPI Schema**: http://localhost:8000/schema
 ```
 
 ## Testing
@@ -149,10 +197,13 @@ ruff check --fix .
 - `lecture_id` (int): Foreign key to Lecture
 - `full_text` (str): Complete transcribed text
 - `segments` (JSON): List of Whisper segments with timing and text
+- `created_at` (datetime): Creation timestamp
 
 ## Notes
 
-- Database is SQLite with async support via `aiosqlite`
-- All models use strict type hints (Pyright strict mode)
-- Requests/responses validated with Pydantic schemas
-- Segments are stored as JSON for flexible querying later
+- **Single-user**: No user accounts, no authentication, no permissions
+- **Self-hosted**: Run on your own machine/network, keep data private
+- **Database**: SQLite with async support via `aiosqlite`
+- **Strict types**: All code passes Pyright strict mode type checking
+- **Validation**: All requests/responses validated with Pydantic schemas
+- **Segments**: Stored as JSON for flexible querying and editing
