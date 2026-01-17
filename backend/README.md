@@ -49,24 +49,15 @@ backend/
 
 All endpoints are public. No authentication or authorization required.
 
-### List Lectures
+### Lecture Endpoints
+
+#### List Lectures
 ```bash
 GET /lectures
-
-# Response (200)
-{
-  "lectures": [
-    {
-      "id": 1,
-      "title": "Python Fundamentals",
-      "description": "Introduction to Python programming",
-      "created_at": "2026-01-16T12:00:00"
-    }
-  ]
-}
+# Response (200): List of all lectures
 ```
 
-### Create Lecture
+#### Create Lecture
 ```bash
 POST /lectures
 Content-Type: application/json
@@ -75,74 +66,146 @@ Content-Type: application/json
   "title": "Python Fundamentals",
   "description": "Introduction to Python programming"
 }
-
-# Response (201)
-{
-  "id": 1,
-  "title": "Python Fundamentals",
-  "description": "Introduction to Python programming",
-  "created_at": "2026-01-16T12:00:00"
-}
+# Response (201): Created lecture with UUID id
 ```
 
-### List Transcripts for Lecture
-```bash
-GET /lectures/1/transcripts
+### Transcript Endpoints
 
-# Response (200)
-{
-  "transcripts": [
-    {
-      "id": 1,
-      "lecture_id": 1,
-      "full_text": "Welcome to the lecture...",
-      "segments": [...],
-      "created_at": "2026-01-16T12:01:00"
-    }
-  ]
-}
-```
+Note: There is exactly one transcript per lecture, keyed by `lecture_id`.
 
-### Create Transcript
+#### Create Transcript
 ```bash
-POST /lectures/1/transcript
+POST /lectures/{lecture_id}/transcript
 Content-Type: application/json
 
 {
-  "full_text": "Welcome to the lecture. Today we'll cover...",
+  "full_text": "Welcome to the lecture...",
   "segments": [
-    {
-      "start": 0.0,
-      "end": 5.2,
-      "text": "Welcome to the lecture."
-    },
-    {
-      "start": 5.2,
-      "end": 12.5,
-      "text": "Today we'll cover..."
-    }
+    {"start": 0.0, "end": 5.2, "text": "Welcome to the lecture."},
+    {"start": 5.2, "end": 12.5, "text": "Today we'll cover..."}
   ]
 }
+# Response (201): Full transcript with metadata
+# Response (404): Lecture not found
+# Response (409): Transcript already exists for this lecture
+```
 
-# Response (201)
+#### Get Full Transcript
+```bash
+GET /lectures/{lecture_id}/transcript
+# Response (200): Complete transcript with full_text, segments, metadata
+# Response (404): Transcript not found
+```
+
+#### Get Transcript Details (Metadata Only)
+```bash
+GET /lectures/{lecture_id}/transcript/details
+# Response (200): {lecture_id, title, collection_id, created_at, updated_at}
+# Response (404): Transcript not found
+```
+
+#### Get Transcript Segments Only
+```bash
+GET /lectures/{lecture_id}/transcript/segments
+# Response (200): {lecture_id, segments: [...]}
+# Response (404): Transcript not found
+```
+
+#### Get Transcript Fulltext Only
+```bash
+GET /lectures/{lecture_id}/transcript/fulltext
+# Response (200): {lecture_id, full_text: "..."}
+# Response (404): Transcript not found
+```
+
+#### Update Transcript Labels
+```bash
+PUT /lectures/{lecture_id}/transcript/labels
+Content-Type: application/json
+
 {
-  "id": 1,
-  "lecture_id": 1,
-  "full_text": "Welcome to the lecture. Today we'll cover...",
-  "segments": [
-    {
-      "start": 0.0,
-      "end": 5.2,
-      "text": "Welcome to the lecture."
-    },
-    {
-      "start": 5.2,
-      "end": 12.5,
-      "text": "Today we'll cover..."
-    }
-  ],
-  "created_at": "2026-01-16T12:01:00"
+  "title": "Optional custom title",
+  "collection_id": "optional-collection-uuid"
 }
+# Response (200): Updated transcript metadata
+# Response (404): Transcript not found
+```
+
+#### Update Transcript Segment
+```bash
+PUT /lectures/{lecture_id}/transcript/segments
+Content-Type: application/json
+
+{
+  "segment_index": 0,
+  "new_text": "Updated segment text"
+}
+# Automatically rebuilds full_text from all segments
+# Response (200): Updated segment and metadata
+# Response (400): Invalid segment index
+# Response (404): Transcript not found
+```
+
+### Collection Endpoints
+
+#### Create Collection
+```bash
+POST /collections
+Content-Type: application/json
+
+{
+  "name": "CS101 - Introduction to Computer Science",
+  "description": "Foundational CS concepts"
+}
+# Response (201): Created collection with UUID id
+```
+
+#### List Collections
+```bash
+GET /collections
+# Response (200): All collections
+```
+
+#### Get Collection Details
+```bash
+GET /collections/{collection_id}
+# Response (200): Specific collection
+# Response (404): Collection not found
+```
+
+#### Update Collection
+```bash
+PUT /collections/{collection_id}
+Content-Type: application/json
+
+{
+  "name": "Updated name",
+  "description": "Updated description"
+}
+# Response (200): Updated collection
+# Response (404): Collection not found
+```
+
+### Upload & Transcription Endpoints
+
+#### Upload File for Transcription
+```bash
+POST /uploads
+Content-Type: multipart/form-data
+
+file: (mp3, mp4, wav, m4a, or flac audio file)
+lecture_id: (UUID of lecture to associate)
+
+# Response (202): {job_id, status: "pending", message: "..."}
+# Response (409): {duplicate: true, original_lecture_id: "...", message: "..."}
+# Response (400): Invalid file format
+```
+
+#### Check Transcription Job Status
+```bash
+GET /uploads/jobs/{job_id}
+# Response (200): {id, lecture_id, status, created_at, updated_at}
+# status: pending | processing | completed | failed
 ```
 
 ## API Documentation

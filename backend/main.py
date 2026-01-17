@@ -6,7 +6,8 @@ from starlette.routing import Route
 from starlette.schemas import SchemaGenerator
 
 from src.database import init_db
-from src.routes import lectures, transcripts
+from src.routes import collections, lectures, transcripts, uploads
+from src.scheduler import create_scheduler, shutdown_scheduler, start_scheduler
 
 
 def create_app() -> Starlette:
@@ -69,7 +70,7 @@ def create_app() -> Starlette:
         )
 
     # Combine all routes (no auth routes needed)
-    routes = lectures.routes + transcripts.routes
+    routes = collections.routes + lectures.routes + transcripts.routes + uploads.routes
 
     # Add documentation routes
     routes.append(
@@ -79,11 +80,22 @@ def create_app() -> Starlette:
 
     app = Starlette(routes=routes)
 
+    # Initialize scheduler
+    scheduler = create_scheduler()
+    app.state.scheduler = scheduler
+
     # Add startup event
     @app.on_event("startup")
     async def startup_event() -> None:
-        """Initialize database on startup."""
+        """Initialize database and start scheduler on startup."""
         await init_db()
+        await start_scheduler(scheduler)
+
+    # Add shutdown event
+    @app.on_event("shutdown")
+    async def shutdown_event() -> None:
+        """Shut down scheduler gracefully."""
+        await shutdown_scheduler(scheduler)
 
     return app
 

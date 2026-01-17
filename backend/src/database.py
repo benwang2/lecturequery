@@ -1,16 +1,24 @@
 from typing import AsyncGenerator
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 from sqlmodel import SQLModel
 
-DATABASE_URL: str = "sqlite+aiosqlite:///./lecturequery.db"
+DATABASE_URL: str = "sqlite+aiosqlite:///./data/lecturequery.db"
 
 engine = create_async_engine(
     DATABASE_URL,
     echo=False,
     future=True,
     poolclass=NullPool,
+)
+
+async_session_maker = sessionmaker(
+    engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+    future=True,
 )
 
 
@@ -22,12 +30,5 @@ async def init_db() -> None:
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
     """Dependency to get async database session."""
-    async_session = AsyncSession(
-        engine,
-        class_=AsyncSession,
-        expire_on_commit=False,
-    )
-    try:
-        yield async_session
-    finally:
-        await async_session.close()
+    async with async_session_maker() as session:
+        yield session
