@@ -185,7 +185,7 @@ bun run format
 
 ## Repository Conventions
 
-- **Commits**: Use conventional commits (`feat:`, `fix:`, `docs:`, etc.)
+- **Commits**: Use conventional commits (`feat:`, `fix:`, `docs:`, etc.); see [conventional commits specification](https://www.conventionalcommits.org/en/v1.0.0/)
 - **Line endings**: LF only (enforced by pre-commit)
 - **No trailing whitespace** (pre-commit enforces)
 - **Each service has independent dependency management** (backend: `uv.lock`, frontend: `package-lock.json` or `bun.lockb`)
